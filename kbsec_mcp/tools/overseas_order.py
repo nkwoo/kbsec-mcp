@@ -3,8 +3,8 @@
 Regenerate with: python scripts/generate_tools.py
 Source: spec/kbsec_api_spec.json + spec/tool_metadata.yaml
 """
-from app import mcp
-from client import call
+from ..app import mcp
+from ..client import call
 
 
 @mcp.tool()

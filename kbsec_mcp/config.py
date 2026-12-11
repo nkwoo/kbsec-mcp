@@ -4,7 +4,11 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+# .env 탐색 순서: 실제 환경변수 > 현재 작업 디렉터리의 .env > 저장소 루트의 .env.
+# load_dotenv는 이미 설정된 값을 덮어쓰지 않으므로 먼저 로드한 쪽이 우선한다.
+# 저장소 루트 .env는 소스 체크아웃에서 `python server.py`로 실행하던 기존 방식과의 호환용이다.
+load_dotenv(dotenv_path=Path.cwd() / ".env")
+load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
 
 DEFAULT_BASE_URL = "https://developer.kbsec.com:32484"
 DEFAULT_TIMEOUT_SECONDS = 10.0

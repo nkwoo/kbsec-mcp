@@ -1,4 +1,4 @@
-import server
+from kbsec_mcp import server
 
 
 async def test_all_74_tools_registered_with_unique_names():

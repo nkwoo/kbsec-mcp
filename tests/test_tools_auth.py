@@ -1,4 +1,4 @@
-import tools.auth as auth_tool
+import kbsec_mcp.tools.auth as auth_tool
 
 
 async def test_auth_revoke_token_returns_revoked_true(monkeypatch):

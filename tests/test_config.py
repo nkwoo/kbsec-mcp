@@ -1,6 +1,6 @@
 import pytest
 
-from config import ConfigError, load_config
+from kbsec_mcp.config import ConfigError, load_config
 
 
 def test_load_config_reads_required_and_default_values(monkeypatch):

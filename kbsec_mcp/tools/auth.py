@@ -5,8 +5,8 @@
 IP/MAC 주소를 검증해, 네트워크 환경이 바뀌면 만료 전이라도 모든 API 호출이
 검증 실패로 거부될 수 있는 상황을 사용자가 직접 해소할 수 있도록 도구로 노출한다.
 """
-from app import mcp
-from client import revoke_token
+from ..app import mcp
+from ..client import revoke_token
 
 
 @mcp.tool()
