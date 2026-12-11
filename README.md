@@ -1,8 +1,37 @@
 # KB증권 OpenAPI MCP 서버
 
+[![MCP Badge](https://lobehub.com/badge/mcp/nkwoo-kbsec-mcp)](https://lobehub.com/mcp/nkwoo-kbsec-mcp)
+
 KB증권 OpenAPI 73개 엔드포인트(시세, 주문, 계좌, 투자정보 — 국내·해외주식)에 토큰 폐기 도구
 1개를 더해 총 74개 도구로 감싸는 Python MCP 서버입니다. Claude Desktop, Claude Code 등 MCP
 클라이언트에서 이 서버를 등록하면 자연어로 시세 조회, 주문, 계좌 조회 등을 수행할 수 있습니다.
+
+| 구성 | 개수 | 내용 |
+|---|---|---|
+| [도구(Tools)](#전체-도구tool-목록) | 74 | 시세, 순위, 주문, 계좌, 주문내역, 투자정보, 토큰 폐기 |
+| [프롬프트(Prompts)](#프롬프트prompts) | 5 | 종목 분석, 보유 자산 점검, 시장 브리핑, 주문 전 점검 |
+| [리소스(Resources)](#리소스resources) | 4 | 도구 카탈로그, 도구 상세, 설정 상태, 사용 가이드 |
+
+## 빠른 시작
+
+[uv](https://docs.astral.sh/uv/)가 설치되어 있다면 저장소를 내려받지 않고 바로 실행할 수 있습니다.
+
+```bash
+KBSEC_APP_KEY=your_app_key KBSEC_APP_SECRET=your_app_secret \
+  uvx --from git+https://github.com/nkwoo/kbsec-mcp kbsec-mcp
+```
+
+Claude Code라면 한 줄로 등록할 수 있습니다.
+
+```bash
+claude mcp add kbsec \
+  -e KBSEC_APP_KEY=your_app_key \
+  -e KBSEC_APP_SECRET=your_app_secret \
+  -- uvx --from git+https://github.com/nkwoo/kbsec-mcp kbsec-mcp
+```
+
+다른 클라이언트 설정과 Docker 실행 방법은 아래 [설치](#설치)와
+[MCP 클라이언트 등록](#mcp-클라이언트-등록)을 참고하세요.
 
 ## ⚠️ 사용 전 필수 확인사항
 
@@ -16,7 +45,7 @@ KB증권 OpenAPI 73개 엔드포인트(시세, 주문, 계좌, 투자정보 — 
 - **appKey/appSecret은 실거래 권한을 가진 민감 정보입니다.** `.env` 파일에만 보관하고 git에
   커밋하거나 외부에 공유하지 마세요.
 - **로컬 IP·MAC 주소가 KB증권 서버로 전송됩니다.** KB증권 API 규격상 모든 요청 바디에
-  `dataHeader.ipAddr`/`dataHeader.macAddr`를 포함해야 하며, 이 서버는 `client.py`에서 로컬
+  `dataHeader.ipAddr`/`dataHeader.macAddr`를 포함해야 하며, 이 서버는 `kbsec_mcp/client.py`에서 로컬
   네트워크 인터페이스로부터 이 값을 자동으로 조회해 매 API 호출마다 KB증권 서버로 전송합니다.
 - **실거래 도구는 기본적으로 차단되어 있습니다.** `KBSEC_ENABLE_TRADING=true`를 명시적으로
   설정하기 전까지는 주문 접수/정정/취소가 실행되지 않습니다 (아래 "실거래 안전장치" 참고).
@@ -28,13 +57,46 @@ KB증권 OpenAPI 73개 엔드포인트(시세, 주문, 계좌, 투자정보 — 
 
 ## 설치
 
+Python 3.10 이상이 필요합니다. 아래 세 방법 중 하나를 고르세요.
+
+### 방법 1. uvx (권장)
+
+별도 설치 과정 없이 `uvx`가 격리된 환경을 만들어 실행합니다. 처음 실행할 때만 의존성을 내려받습니다.
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+uvx --from git+https://github.com/nkwoo/kbsec-mcp kbsec-mcp
 ```
 
-개발/테스트를 진행하려면 대신 `pip install -r requirements-dev.txt`를 사용하세요 (pytest 포함).
+특정 버전에 고정하려면 `git+https://github.com/nkwoo/kbsec-mcp@<태그 또는 커밋>` 형식으로 지정하세요.
+`pipx run --spec git+https://github.com/nkwoo/kbsec-mcp kbsec-mcp`도 같은 방식으로 동작합니다.
+
+### 방법 2. Docker
+
+```bash
+docker build -t kbsec-mcp https://github.com/nkwoo/kbsec-mcp.git
+docker run -i --rm \
+  -e KBSEC_APP_KEY=your_app_key \
+  -e KBSEC_APP_SECRET=your_app_secret \
+  kbsec-mcp
+```
+
+stdio로 통신하므로 `-i` 옵션이 반드시 필요합니다. 컨테이너 안에서는 KB증권으로 보내는 IP/MAC 주소가
+호스트가 아닌 컨테이너의 가상 네트워크 값이 됩니다. KB증권 쪽 IP/MAC 검증과 맞지 않아 인증 오류가
+나면 uvx나 소스 설치로 실행하세요.
+
+### 방법 3. 소스에서 설치
+
+```bash
+git clone https://github.com/nkwoo/kbsec-mcp.git
+cd kbsec-mcp
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e .            # kbsec-mcp 명령이 함께 설치됩니다
+```
+
+`pip install -r requirements.txt` 후 `python server.py`로 실행하던 기존 방식도 그대로 동작합니다.
+개발/테스트를 진행하려면 `pip install -e ".[dev]"`(또는 `pip install -r requirements-dev.txt`)를
+사용하세요 (pytest 포함).
 
 ## .env 설정
 
@@ -51,6 +113,15 @@ cp .env.example .env
 | `KBSEC_BASE_URL` | 선택 (기본값 `https://developer.kbsec.com:32484`) | API 서버 주소 |
 | `KBSEC_TIMEOUT_SECONDS` | 선택 (기본값 `10`) | HTTP 요청 타임아웃(초) |
 | `KBSEC_ENABLE_TRADING` | 선택 (기본값 `false`) | 실거래(주문 접수/정정/취소) 도구 활성화 여부. 아래 "실거래 안전장치" 참고 |
+
+환경변수는 다음 순서로 적용됩니다 (앞쪽이 우선).
+
+1. 실제 환경변수 (MCP 클라이언트 설정의 `env` 필드, `claude mcp add -e`, `docker run -e` 등)
+2. 서버를 실행한 현재 작업 디렉터리의 `.env`
+3. 저장소 루트의 `.env` (소스 체크아웃에서 실행할 때)
+
+uvx나 Docker로 실행할 때는 작업 디렉터리를 정하기 어려우므로 클라이언트 설정의 `env` 필드로 넘기는
+방법을 권장합니다.
 
 `appKey`/`appSecret`/토큰은 코드나 로그에 절대 기록되지 않으며, 프로세스 메모리에만 보관됩니다.
 
@@ -79,22 +150,69 @@ KBSEC_ENABLE_TRADING=true
 ## 실행 확인
 
 ```bash
-python server.py
+kbsec-mcp          # uvx로는 uvx --from git+https://github.com/nkwoo/kbsec-mcp kbsec-mcp
+python server.py   # 소스 체크아웃에서
+python -m kbsec_mcp
 ```
 
-정상 기동하면 stdio로 MCP 클라이언트의 연결을 기다립니다 (Ctrl+C로 종료).
+정상 기동하면 stdio로 MCP 클라이언트의 연결을 기다립니다 (Ctrl+C로 종료). 인증 정보가 없어도 서버는
+기동하며, 도구를 처음 호출할 때 인증 정보를 확인합니다. 설정 상태는 `kbsec://config/status`
+리소스로 확인할 수 있습니다.
 
 ## MCP 클라이언트 등록
 
 이 서버는 표준 MCP(stdio) 프로토콜을 그대로 구현하므로 Claude 외에도 MCP를 지원하는 어떤
 클라이언트에서도 동일하게 사용할 수 있습니다. 아래에서 사용 중인 클라이언트에 맞는 설정을 골라
-추가하세요. `command`/`args`의 경로는 실제 설치 경로에 맞게 절대경로로 바꿔주세요.
+추가하세요.
+
+### uvx로 등록 (권장)
+
+`claude_desktop_config.json`(Claude Desktop), 프로젝트의 `.mcp.json`(Claude Code), Cursor 등
+`mcpServers` 형식을 쓰는 클라이언트에 아래 스니펫을 추가하세요.
+
+```json
+{
+  "mcpServers": {
+    "kbsec": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/nkwoo/kbsec-mcp", "kbsec-mcp"],
+      "env": {
+        "KBSEC_APP_KEY": "your_app_key",
+        "KBSEC_APP_SECRET": "your_app_secret"
+      }
+    }
+  }
+}
+```
+
+Claude Desktop이 `uvx`를 찾지 못하면 `command`에 `which uvx`로 확인한 절대경로를 넣으세요.
+
+### Docker로 등록
+
+```json
+{
+  "mcpServers": {
+    "kbsec": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "KBSEC_APP_KEY", "-e", "KBSEC_APP_SECRET", "kbsec-mcp"],
+      "env": {
+        "KBSEC_APP_KEY": "your_app_key",
+        "KBSEC_APP_SECRET": "your_app_secret"
+      }
+    }
+  }
+}
+```
+
+### 소스 체크아웃으로 등록
+
+아래 설정의 `command`/`args` 경로는 실제 설치 경로에 맞게 절대경로로 바꿔주세요.
 
 `.env`는 `server.py`와 같은 디렉터리에서 자동으로 로드되므로 클라이언트 설정에 별도로 키를
 넣을 필요는 없습니다 (다만 넣고 싶다면 클라이언트별 `env` 필드에 `KBSEC_APP_KEY`/
 `KBSEC_APP_SECRET` 등을 추가해도 동작합니다 — `.env` 값보다 우선 적용됩니다).
 
-### Claude Desktop / Claude Code
+#### Claude Desktop / Claude Code
 
 `claude_desktop_config.json`(Claude Desktop) 또는 프로젝트의 `.mcp.json`(Claude Code)에 아래
 스니펫을 추가하세요.
@@ -143,11 +261,38 @@ claude mcp add kbsec \
 `-s user`(사용자 전역), 프로젝트 팀원과 설정을 공유하려면 `-s project`를 추가하세요. 이 방식으로
 넘긴 값은 `.env` 값보다 우선 적용됩니다.
 
-### 그 외 MCP 클라이언트
+#### 그 외 MCP 클라이언트
 
 Claude Desktop / Claude Code 외에도 stdio 기반 MCP 서버 등록을 지원하는 클라이언트라면 대부분
 `command`(파이썬 실행 파일 경로)와 `args`(`server.py` 절대경로) 두 값만 지정하면 됩니다. 정확한
 설정 파일 위치와 스키마는 사용 중인 클라이언트의 공식 문서를 확인하세요.
+
+## 프롬프트(Prompts)
+
+자주 쓰는 조회 흐름을 도구 호출 순서까지 담아 둔 템플릿입니다. Claude Desktop에서는 입력창의 `+`
+메뉴, Claude Code에서는 `/mcp__kbsec__<프롬프트 이름>`으로 불러올 수 있습니다.
+
+| 프롬프트 | 인자 | 내용 |
+|---|---|---|
+| `analyze_domestic_stock` | `stock_code`, `exchange`(기본 `0`: 통합) | 국내 종목의 현재가, 호가, 투자자 동향, 일봉, 기업개요를 조회해 요약 |
+| `analyze_overseas_stock` | `stock_code`, `exchange_code`(기본 `NAS`) | 해외 종목의 현재가, 호가, 체결, 차트를 조회해 요약 |
+| `review_portfolio` | `scope`(`all`/`domestic`/`overseas`, 기본 `all`) | 국내/해외 잔고와 손익을 조회해 보유 자산 현황 정리 |
+| `market_briefing` | 없음 | 장운영 상태, 시장종합, 거래대금/등락률 상위, 업종, 세계지수, 환율 요약 |
+| `prepare_order` | `stock_code`, `side`, `quantity`, `price`, `market` | 현재가와 주문 가능 금액을 점검하고 주문 요약을 보여준 뒤, **사용자가 승인한 경우에만** 주문 |
+
+프롬프트는 모두 조회 도구로 시작합니다. `prepare_order`도 사용자의 명시적인 승인 없이 주문 도구를
+호출하지 않도록 지시하며, 주문 도구는 여전히 `KBSEC_ENABLE_TRADING=true`일 때만 동작합니다.
+
+## 리소스(Resources)
+
+LLM이 도구를 고르고 응답을 해석할 때 참고할 수 있는 컨텍스트입니다.
+
+| URI | 형식 | 내용 |
+|---|---|---|
+| `kbsec://tools/catalog` | JSON | 전체 도구를 카테고리별로 정리한 목록 (API 코드, 필수 파라미터, 실거래 여부) |
+| `kbsec://tools/{tool_name}` | JSON | 도구 하나의 전체 설명(파라미터 코드값 포함)과 입력 스키마 |
+| `kbsec://config/status` | JSON | 인증 정보 설정 여부, API 서버 주소, 타임아웃, 실거래 허용 여부 (키 값은 노출하지 않음) |
+| `kbsec://guide/usage` | Markdown | 응답 해석, 실거래 안전장치, 인증 오류 대처, 자주 쓰는 코드값 |
 
 ## 전체 도구(Tool) 목록
 
@@ -307,6 +452,16 @@ KB증권이 API 제공을 재개하면 다시 추가할 예정입니다.
 각 도구의 응답(OUTPUT) 필드는 KB증권 API가 반환한 JSON을 그대로 전달합니다 (필드가 많게는
 100개 이상이라 도구 설명에는 포함하지 않았습니다). 필드별 의미는 KB증권 오픈API 공식 문서를
 참고하세요.
+
+## 개발
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+도구 코드(`kbsec_mcp/tools/*.py`)는 `spec/kbsec_api_spec.json`과 `spec/tool_metadata.yaml`에서
+생성됩니다. 명세를 바꾼 뒤에는 `python scripts/generate_tools.py`로 다시 생성하세요.
 
 ## 라이선스
 

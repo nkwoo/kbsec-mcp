@@ -9,7 +9,7 @@ import logging
 import time
 from typing import Awaitable, Callable
 
-from config import Config
+from .config import Config
 
 logger = logging.getLogger(__name__)
 

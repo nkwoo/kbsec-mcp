@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kbsec-mcp"
+dynamic = ["version"]
+description = "KB증권 OpenAPI(국내·해외주식 시세, 주문, 계좌)를 감싼 비공식 MCP 서버"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "nkwoo" }]
+requires-python = ">=3.10"
+keywords = ["mcp", "model-context-protocol", "kbsec", "kb증권", "stock", "trading"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+# 런타임 의존성. PyYAML은 도구 생성 스크립트(scripts/generate_tools.py)와 테스트에서만 쓴다.
+dependencies = [
+    "mcp>=2.0.0",
+    "httpx>=0.28.0",
+    "python-dotenv>=1.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.1.0",
+    "pytest-asyncio>=1.4.0",
+    "PyYAML>=6.0.0",
+]
+
+[project.scripts]
+kbsec-mcp = "kbsec_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/nkwoo/kbsec-mcp"
+Repository = "https://github.com/nkwoo/kbsec-mcp"
+Issues = "https://github.com/nkwoo/kbsec-mcp/issues"
+
+[tool.hatch.version]
+path = "kbsec_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["kbsec_mcp"]
+
+[tool.hatch.build.targets.sdist]
+include = ["kbsec_mcp", "README.md", "LICENSE", "pyproject.toml"]

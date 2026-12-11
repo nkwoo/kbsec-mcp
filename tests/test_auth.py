@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from auth import AuthError, TokenManager
-from config import Config
+from kbsec_mcp.auth import AuthError, TokenManager
+from kbsec_mcp.config import Config
 
 
 def make_config() -> Config:

@@ -5,8 +5,8 @@ import re
 import httpx
 import pytest
 
-from client import KBApiClient, KBApiError, TradingDisabledError, mask_body
-from config import Config
+from kbsec_mcp.client import KBApiClient, KBApiError, TradingDisabledError, mask_body
+from kbsec_mcp.config import Config
 
 
 async def _no_delay(_seconds: float) -> None:
@@ -174,7 +174,7 @@ async def test_issue_token_logs_masked_request_body(caplog):
         timeout_seconds=config.timeout_seconds,
         trading_enabled=config.trading_enabled,
     ))
-    with caplog.at_level("DEBUG", logger="client"):
+    with caplog.at_level("DEBUG", logger="kbsec_mcp.client"):
         await client.call("/api/v1/ivu10140", {})
     await client.aclose()
 
@@ -193,7 +193,7 @@ async def test_call_logs_ip_and_mac_address_on_each_request(caplog):
         return api_response({"ok": True})
 
     client = make_client(handler)
-    with caplog.at_level("INFO", logger="client"):
+    with caplog.at_level("INFO", logger="kbsec_mcp.client"):
         await client.call("/api/v1/ivu10140", {})
     await client.aclose()
 
@@ -260,7 +260,7 @@ async def test_call_raises_kb_api_error_on_4xx_with_message():
 
 
 async def test_call_retries_5xx_then_raises(monkeypatch):
-    monkeypatch.setattr("client.asyncio.sleep", _no_delay)
+    monkeypatch.setattr("kbsec_mcp.client.asyncio.sleep", _no_delay)
     attempts = {"count": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -277,7 +277,7 @@ async def test_call_retries_5xx_then_raises(monkeypatch):
 
 
 async def test_call_retries_429_then_succeeds(monkeypatch):
-    monkeypatch.setattr("client.asyncio.sleep", _no_delay)
+    monkeypatch.setattr("kbsec_mcp.client.asyncio.sleep", _no_delay)
     attempts = {"count": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -301,7 +301,7 @@ async def test_call_429_with_non_numeric_retry_after_falls_back_to_backoff(monke
     async def _record_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    monkeypatch.setattr("client.asyncio.sleep", _record_sleep)
+    monkeypatch.setattr("kbsec_mcp.client.asyncio.sleep", _record_sleep)
     attempts = {"count": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -327,7 +327,7 @@ async def test_call_429_with_large_retry_after_is_clamped(monkeypatch):
     async def _record_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    monkeypatch.setattr("client.asyncio.sleep", _record_sleep)
+    monkeypatch.setattr("kbsec_mcp.client.asyncio.sleep", _record_sleep)
     attempts = {"count": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:

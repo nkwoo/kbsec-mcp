@@ -9,3 +9,9 @@ venv/
 docs/superpowers/specs/
 docs/superpowers/plans/
 .superpowers/
+
+# 패키지 빌드 산출물
+dist/
+build/
+*.egg-info/
+.DS_Store

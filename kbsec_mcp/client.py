@@ -11,8 +11,8 @@ import uuid
 
 import httpx
 
-from auth import AuthError, TokenManager, mask_secret
-from config import Config, load_config
+from .auth import AuthError, TokenManager, mask_secret
+from .config import Config, load_config
 
 logger = logging.getLogger(__name__)
 

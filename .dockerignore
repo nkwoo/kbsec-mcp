@@ -1,0 +1,14 @@
+.env
+.git
+.venv
+venv
+.idea
+*.iml
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.DS_Store
+docs
+spec
+tests
+scripts
